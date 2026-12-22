@@ -1,4 +1,6 @@
-import { Activity, TrendingUp, TrendingDown } from "lucide-react";
+import { Activity, TrendingUp } from "lucide-react";
+
+import MarketFeedStatus from "./MarketFeedStatus";
 
 const summary = [
   {
@@ -12,12 +14,6 @@ const summary = [
     value: "SIMULATED",
     description: "Mock market feed",
     icon: TrendingUp,
-  },
-  {
-    label: "Market Feed",
-    value: "LIVE",
-    description: "50 ticks / second",
-    icon: TrendingDown,
   },
 ];
 
@@ -44,6 +40,13 @@ export function MarketSummary() {
           </div>
         );
       })}
+
+      {/* Dynamic Market Feed Card */}
+      <div className="rounded-xl border border-gray-200 bg-white p-4">
+        <h3 className="mb-3 text-sm font-medium text-gray-500">Market Feed</h3>
+
+        <MarketFeedStatus />
+      </div>
     </div>
   );
 }

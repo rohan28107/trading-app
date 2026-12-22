@@ -27,7 +27,7 @@ body {
 
 @keyframes priceUp {
   0% {
-    background-color: rgba(22, 163, 74, 0.25);
+    background-color: rgb(220 252 231);
   }
 
   100% {
@@ -37,7 +37,7 @@ body {
 
 @keyframes priceDown {
   0% {
-    background-color: rgba(220, 38, 38, 0.25);
+    background-color: rgb(254 226 226);
   }
 
   100% {
@@ -46,9 +46,9 @@ body {
 }
 
 .price-up {
-  animation: priceUp 500ms ease-out;
+  animation: priceUp 700ms ease-out;
 }
 
 .price-down {
-  animation: priceDown 500ms ease-out;
+  animation: priceDown 700ms ease-out;
 }
