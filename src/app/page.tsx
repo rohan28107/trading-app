@@ -1,5 +1,5 @@
-import { MarketFeedDebug } from "@/components/dashboard/MarketFeedDebug";
+import { MarketDashboard } from "@/components/dashboard/MarketDashboard";
 
 export default function Home() {
-  return <MarketFeedDebug />;
+  return <MarketDashboard />;
 }

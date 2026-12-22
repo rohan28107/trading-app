@@ -24,3 +24,31 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+@keyframes priceUp {
+  0% {
+    background-color: rgba(22, 163, 74, 0.25);
+  }
+
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes priceDown {
+  0% {
+    background-color: rgba(220, 38, 38, 0.25);
+  }
+
+  100% {
+    background-color: transparent;
+  }
+}
+
+.price-up {
+  animation: priceUp 500ms ease-out;
+}
+
+.price-down {
+  animation: priceDown 500ms ease-out;
+}
