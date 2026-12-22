@@ -1,102 +1,132 @@
 "use client";
 
-import { useMemo, useState } from "react";
-
-import { Search } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
 
 import { STOCKS } from "@/constants/stocks";
+import { useWatchlistStore } from "@/stores/watchlist.store";
+import type { StockSymbol } from "@/types/stock.types";
 
 import { StockRow } from "./StockRow";
 
-import type { StockSymbol } from "@/types/stock.types";
-
 interface StockTableProps {
   onSelectStock: (symbol: StockSymbol) => void;
+  watchlistOnly?: boolean;
 }
 
-export function StockTable({ onSelectStock }: StockTableProps) {
+export default function StockTable({
+  onSelectStock,
+  watchlistOnly = false,
+}: StockTableProps) {
   const [search, setSearch] = useState("");
-  const [favorites, setFavorites] = useState<StockSymbol[]>([]);
+
+  const watchlists = useWatchlistStore((state) => state.watchlists);
+
+  const activeWatchlistId = useWatchlistStore(
+    (state) => state.activeWatchlistId,
+  );
+
+  const addStock = useWatchlistStore((state) => state.addStock);
+
+  const removeStock = useWatchlistStore((state) => state.removeStock);
+
+  const activeWatchlist = watchlists.find(
+    (item) => item.id === activeWatchlistId,
+  );
+
+  const favoriteSymbols = activeWatchlist?.symbols ?? [];
+
+  const toggleFavorite = useCallback(
+    (symbol: StockSymbol) => {
+      if (favoriteSymbols.includes(symbol)) {
+        removeStock(symbol);
+      } else {
+        addStock(symbol);
+      }
+    },
+    [favoriteSymbols, addStock, removeStock],
+  );
+
+  const handleBuy = useCallback(
+    (symbol: StockSymbol) => {
+      onSelectStock(symbol);
+    },
+    [onSelectStock],
+  );
 
   const filteredStocks = useMemo(() => {
-    return STOCKS.filter((stock) => {
-      const query = search.toLowerCase();
+    const availableStocks = watchlistOnly
+      ? STOCKS.filter((stock) => favoriteSymbols.includes(stock.symbol))
+      : STOCKS;
 
-      return (
+    const query = search.trim().toLowerCase();
+
+    if (!query) return availableStocks;
+
+    return availableStocks.filter(
+      (stock) =>
         stock.symbol.toLowerCase().includes(query) ||
-        stock.name.toLowerCase().includes(query)
-      );
-    });
-  }, [search]);
-
-  const toggleFavorite = (symbol: StockSymbol) => {
-    setFavorites((current) =>
-      current.includes(symbol)
-        ? current.filter((item) => item !== symbol)
-        : [...current, symbol],
+        stock.name.toLowerCase().includes(query),
     );
-  };
+  }, [search, watchlistOnly, favoriteSymbols]);
 
   return (
-    <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+    <section className="rounded-xl border border-gray-200 bg-white">
+      <div className="flex flex-col gap-3 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="font-semibold text-gray-900">Market Watch</h2>
+          <h2 className="text-lg font-semibold text-gray-900">
+            {watchlistOnly ? "My Watchlist" : "Market Stocks"}
+          </h2>
 
-          <p className="mt-1 text-xs text-gray-500">
-            Track your favourite stocks
+          <p className="text-sm text-gray-500">
+            {watchlistOnly
+              ? `${filteredStocks.length} stocks in this watchlist`
+              : "Track and monitor market prices"}
           </p>
         </div>
 
-        <div className="relative w-full sm:w-64">
-          <Search
-            size={17}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-          />
-
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search stocks..."
-            className="w-full rounded-lg border border-gray-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-gray-400"
-          />
-        </div>
+        <input
+          type="search"
+          placeholder="Search stocks..."
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-blue-500 sm:max-w-xs"
+        />
       </div>
 
-      {/* Table headings */}
-      <div className="grid grid-cols-[1.5fr_1fr_1fr_auto] gap-3 border-y border-gray-100 bg-gray-50 px-4 py-3 text-xs font-medium text-gray-500 sm:grid-cols-[1.7fr_1fr_1fr_1fr_auto]">
+      <div className="grid grid-cols-[1.5fr_1fr_1fr_auto] gap-2 border-b border-gray-100 bg-gray-50 px-4 py-3 text-xs font-medium text-gray-500 md:grid-cols-[1.5fr_1fr_1fr_1fr_auto]">
         <span>Stock</span>
         <span>Price</span>
-        <span className="hidden sm:block">Change</span>
+        <span className="hidden md:block">Change</span>
         <span>Change %</span>
         <span>Action</span>
       </div>
 
-      {/* Stock rows */}
       {filteredStocks.length > 0 ? (
-        filteredStocks.map((stock) => (
-          <StockRow
-            key={stock.symbol}
-            symbol={stock.symbol}
-            name={stock.name}
-            isFavorite={favorites.includes(stock.symbol)}
-            onToggleFavorite={toggleFavorite}
-            onBuy={onSelectStock}
-          />
-        ))
+        <div>
+          {filteredStocks.map((stock) => (
+            <StockRow
+              key={stock.symbol}
+              symbol={stock.symbol}
+              name={stock.name}
+              isFavorite={favoriteSymbols.includes(stock.symbol)}
+              onToggleFavorite={toggleFavorite}
+              onBuy={handleBuy}
+            />
+          ))}
+        </div>
       ) : (
-        <div className="p-10 text-center text-sm text-gray-500">
-          No stocks found.
+        <div className="px-4 py-12 text-center">
+          <p className="font-medium text-gray-700">
+            {watchlistOnly ? "Your watchlist is empty" : "No stocks found"}
+          </p>
+
+          <p className="mt-1 text-sm text-gray-500">
+            {watchlistOnly
+              ? "Add stocks using the star icon in Markets."
+              : "Try searching with another stock name or symbol."}
+          </p>
         </div>
       )}
-
-      {/* Footer */}
-      <div className="border-t border-gray-100 px-4 py-3">
-        <p className="text-xs text-gray-400">
-          Showing {filteredStocks.length} of {STOCKS.length} stocks
-        </p>
-      </div>
     </section>
   );
 }

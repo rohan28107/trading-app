@@ -6,7 +6,7 @@ import { AppHeader } from "@/components/common/AppHeader";
 
 import { MarketSummary } from "./MarketSummary";
 
-import { StockTable } from "./StockTable";
+import StockTable from "./StockTable";
 
 import { OrderTicket } from "@/components/orders/OrderTicket";
 
