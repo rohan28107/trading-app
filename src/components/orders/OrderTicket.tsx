@@ -1,14 +1,20 @@
 "use client";
 
-import { useState } from "react";
-
-import { X, ArrowDownUp } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
 
 import { useStockPrice } from "@/hooks/useStockPrice";
-
+import { usePortfolioStore } from "@/stores/portfolio.store";
 import { formatCurrency } from "@/lib/formatters";
 
+import {
+  orderSchema,
+  type OrderFormValues,
+} from "@/lib/validations/order.schema";
+
 import type { StockSymbol } from "@/types/stock.types";
+import type { OrderSide } from "@/types/order.types";
 
 interface OrderTicketProps {
   symbol: StockSymbol;
@@ -16,150 +22,253 @@ interface OrderTicketProps {
   onClose?: () => void;
 }
 
-const BALANCE_PAISE = 100000000;
-
-export function OrderTicket({
+export default function OrderTicket({
   symbol,
   mobileOpen = false,
   onClose,
 }: OrderTicketProps) {
-  const [orderType, setOrderType] = useState<"BUY" | "SELL">("BUY");
-  const [quantity, setQuantity] = useState(1);
+  const [side, setSide] = useState<OrderSide>("BUY");
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
 
-  const stock = useStockPrice(symbol);
+  const quote = useStockPrice(symbol);
 
-  const orderValue = stock.pricePaise * quantity;
+  const balancePaise = usePortfolioStore((state) => state.balancePaise);
 
-  const canBuy = orderValue <= BALANCE_PAISE;
+  const holdings = usePortfolioStore((state) => state.holdings);
 
-  const isOpen = !mobileOpen || mobileOpen;
+  const executeOrder = usePortfolioStore((state) => state.executeOrder);
+
+  const currentHolding = holdings.find((holding) => holding.symbol === symbol);
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<OrderFormValues>({
+    resolver: zodResolver(orderSchema),
+    defaultValues: {
+      quantity: 1,
+    },
+  });
+
+  const quantity = watch("quantity");
+
+  const orderValuePaise = useMemo(() => {
+    if (!quote || !Number.isFinite(quantity)) return 0;
+
+    return Math.max(0, quantity) * quote.pricePaise;
+  }, [quantity, quote]);
+
+  useEffect(() => {
+    setFeedback(null);
+    reset({ quantity: 1 });
+  }, [symbol, reset]);
+
+  const onSubmit = (values: OrderFormValues) => {
+    setFeedback(null);
+
+    const result = executeOrder(
+      symbol,
+      side,
+      values.quantity,
+      quote.pricePaise,
+    );
+
+    setFeedback({
+      type: result.success ? "success" : "error",
+      message: result.message,
+    });
+
+    if (result.success) {
+      reset({ quantity: 1 });
+    }
+  };
+
+  const isBuy = side === "BUY";
+
+  const canExecute = isBuy
+    ? orderValuePaise <= balancePaise
+    : (currentHolding?.quantity ?? 0) >= quantity;
 
   return (
-    <div
-      className={`${
+    <section
+      className={`rounded-xl border border-gray-200 bg-white p-4 ${
         mobileOpen
-          ? "fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t border-gray-200 bg-white p-5 shadow-2xl"
-          : "rounded-xl border border-gray-200 bg-white p-5"
+          ? "fixed inset-x-0 bottom-0 z-50 rounded-b-none shadow-2xl"
+          : ""
       }`}
     >
-      <div className="mb-5 flex items-center justify-between">
+      <div className="mb-4 flex items-center justify-between">
         <div>
-          <h2 className="font-semibold text-gray-900">Place Order</h2>
+          <h2 className="text-lg font-semibold text-gray-900">Order Ticket</h2>
 
-          <p className="mt-1 text-xs text-gray-500">
-            {symbol} · NSE · Delivery
-          </p>
+          <p className="text-sm text-gray-500">{symbol}</p>
         </div>
 
         {mobileOpen && (
           <button
+            type="button"
             onClick={onClose}
-            aria-label="Close order ticket"
-            className="rounded-lg p-2 hover:bg-gray-100"
+            className="text-sm text-gray-500"
           >
-            <X size={20} />
+            Close
           </button>
         )}
       </div>
 
-      {/* Buy / Sell tabs */}
-      <div className="mb-5 grid grid-cols-2 gap-2 rounded-lg bg-gray-100 p-1">
+      {/* Buy / Sell selector */}
+      <div className="mb-4 grid grid-cols-2 rounded-lg bg-gray-100 p-1">
         <button
-          onClick={() => setOrderType("BUY")}
+          type="button"
+          onClick={() => {
+            setSide("BUY");
+            setFeedback(null);
+          }}
           className={`rounded-md py-2 text-sm font-semibold ${
-            orderType === "BUY"
-              ? "bg-white text-green-700 shadow-sm"
-              : "text-gray-500"
+            isBuy ? "bg-green-600 text-white" : "text-gray-600"
           }`}
         >
           Buy
         </button>
 
         <button
-          onClick={() => setOrderType("SELL")}
+          type="button"
+          onClick={() => {
+            setSide("SELL");
+            setFeedback(null);
+          }}
           className={`rounded-md py-2 text-sm font-semibold ${
-            orderType === "SELL"
-              ? "bg-white text-red-700 shadow-sm"
-              : "text-gray-500"
+            !isBuy ? "bg-red-600 text-white" : "text-gray-600"
           }`}
         >
           Sell
         </button>
       </div>
 
-      {/* Current price */}
-      <div className="mb-5 flex items-center justify-between rounded-lg bg-gray-50 p-3">
-        <div>
-          <p className="text-xs text-gray-500">Market Price</p>
+      {/* Live stock price */}
+      <div className="mb-4 rounded-lg bg-gray-50 p-3">
+        <p className="text-xs text-gray-500">Current Market Price</p>
 
-          <p className="mt-1 text-lg font-bold text-gray-900">
-            {formatCurrency(stock.pricePaise)}
+        <p className="mt-1 text-xl font-bold text-gray-900">
+          {formatCurrency(quote.pricePaise)}
+        </p>
+
+        <p className="mt-1 text-xs text-gray-500">
+          {currentHolding
+            ? `You own ${currentHolding.quantity} shares`
+            : "You do not own this stock"}
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit(onSubmit)}>
+        {/* Quantity */}
+        <div className="mb-4">
+          <label
+            htmlFor="quantity"
+            className="mb-2 block text-sm font-medium text-gray-700"
+          >
+            Quantity
+          </label>
+
+          <input
+            id="quantity"
+            type="number"
+            min="1"
+            step="1"
+            {...register("quantity", {
+              valueAsNumber: true,
+            })}
+            className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+          />
+
+          {errors.quantity && (
+            <p className="mt-1 text-xs text-red-600">
+              {errors.quantity.message}
+            </p>
+          )}
+        </div>
+
+        {/* Order summary */}
+        <div className="space-y-3 rounded-lg bg-gray-50 p-3">
+          <div className="flex justify-between text-sm">
+            <span className="text-gray-500">Price per share</span>
+
+            <span className="font-medium text-gray-900">
+              {formatCurrency(quote.pricePaise)}
+            </span>
+          </div>
+
+          <div className="flex justify-between text-sm">
+            <span className="text-gray-500">Quantity</span>
+
+            <span className="font-medium text-gray-900">
+              {Number.isFinite(quantity) ? quantity : 0}
+            </span>
+          </div>
+
+          <div className="flex justify-between border-t border-gray-200 pt-3">
+            <span className="font-semibold text-gray-900">
+              Total Order Value
+            </span>
+
+            <span className="font-bold text-gray-900">
+              {formatCurrency(orderValuePaise)}
+            </span>
+          </div>
+        </div>
+
+        {/* Wallet / holdings validation */}
+        <div className="mt-4 flex justify-between text-sm">
+          <span className="text-gray-500">
+            {isBuy ? "Available Balance" : "Available Shares"}
+          </span>
+
+          <span className="font-medium text-gray-900">
+            {isBuy
+              ? formatCurrency(balancePaise)
+              : (currentHolding?.quantity ?? 0)}
+          </span>
+        </div>
+
+        {!canExecute && (
+          <p className="mt-2 text-xs text-red-600">
+            {isBuy
+              ? "Insufficient wallet balance."
+              : "Insufficient shares available to sell."}
           </p>
-        </div>
+        )}
 
-        <div className="text-xs text-green-700">
-          <ArrowDownUp size={17} />
-          Live Price
-        </div>
-      </div>
+        {/* Execution feedback */}
+        {feedback && (
+          <div
+            className={`mt-4 rounded-lg p-3 text-sm ${
+              feedback.type === "success"
+                ? "bg-green-50 text-green-700"
+                : "bg-red-50 text-red-700"
+            }`}
+          >
+            {feedback.message}
+          </div>
+        )}
 
-      {/* Quantity */}
-      <div className="mb-5">
-        <label
-          htmlFor="order-quantity"
-          className="mb-2 block text-sm font-medium text-gray-700"
+        {/* Submit */}
+        <button
+          type="submit"
+          disabled={isSubmitting || !canExecute}
+          className={`mt-5 w-full rounded-lg py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 ${
+            isBuy
+              ? "bg-green-600 hover:bg-green-700"
+              : "bg-red-600 hover:bg-red-700"
+          }`}
         >
-          Quantity
-        </label>
-
-        <input
-          id="order-quantity"
-          type="number"
-          min={1}
-          step={1}
-          value={quantity}
-          onChange={(e) =>
-            setQuantity(Math.max(1, Math.floor(Number(e.target.value) || 1)))
-          }
-          className="w-full rounded-lg border border-gray-200 px-3 py-3 text-sm outline-none focus:border-gray-500"
-        />
-      </div>
-
-      {/* Order summary */}
-      <div className="mb-5 space-y-3 border-t border-gray-100 pt-4">
-        <div className="flex justify-between text-sm">
-          <span className="text-gray-500">Quantity</span>
-
-          <span className="font-medium">{quantity}</span>
-        </div>
-
-        <div className="flex justify-between text-sm">
-          <span className="text-gray-500">Estimated Value</span>
-
-          <span className="font-semibold">{formatCurrency(orderValue)}</span>
-        </div>
-
-        <div className="flex justify-between text-sm">
-          <span className="text-gray-500">Available Balance</span>
-
-          <span className="font-medium">{formatCurrency(BALANCE_PAISE)}</span>
-        </div>
-      </div>
-
-      <button
-        disabled={orderType === "BUY" && !canBuy}
-        className={`w-full rounded-lg py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-gray-300 ${
-          orderType === "BUY"
-            ? "bg-green-700 hover:bg-green-800"
-            : "bg-red-700 hover:bg-red-800"
-        }`}
-      >
-        {orderType === "BUY" ? "Buy" : "Sell"} {symbol}
-      </button>
-
-      <p className="mt-3 text-center text-[11px] text-gray-400">
-        Simulated trading · No real transactions
-      </p>
-    </div>
+          {isBuy ? "Place Buy Order" : "Place Sell Order"}
+        </button>
+      </form>
+    </section>
   );
 }

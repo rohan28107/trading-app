@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { ChartNoAxesCombined, Bell, Wallet } from "lucide-react";
 
-import { WalletBalance } from "./WalletBalance";
+import WalletBalance from "./WalletBalance";
 
 import Navigation from "@/components/common/Navigation";
 

@@ -1,33 +1,42 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { AppHeader } from "@/components/common/AppHeader";
+import MobileBottomNav from "../common/MobileBottomNav";
 
 import { MarketSummary } from "./MarketSummary";
-
 import StockTable from "./StockTable";
-
-import { OrderTicket } from "@/components/orders/OrderTicket";
+import OrderTicket from "@/components/orders/OrderTicket";
 
 import type { StockSymbol } from "@/types/stock.types";
-import MobileBottomNav from "../common/MobileBottomNav";
 
 export function MarketDashboard() {
   const [selectedStock, setSelectedStock] = useState<StockSymbol>("RELIANCE");
 
   const [mobileOrderOpen, setMobileOrderOpen] = useState(false);
 
-  const handleSelectStock = (symbol: StockSymbol) => {
+  const handleSelectStock = useCallback((symbol: StockSymbol) => {
+    // Always update the selected stock
     setSelectedStock(symbol);
-    setMobileOrderOpen(true);
+
+    // Open drawer only on mobile and tablet
+    const isMobileOrTablet = window.matchMedia("(max-width: 1023px)").matches;
+
+    if (isMobileOrTablet) {
+      setMobileOrderOpen(true);
+    }
+  }, []);
+
+  const closeMobileOrder = () => {
+    setMobileOrderOpen(false);
   };
 
   return (
     <div className="min-h-screen bg-gray-50">
       <AppHeader />
 
-      <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-6">
         {/* Page heading */}
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Market Overview</h1>
@@ -46,26 +55,30 @@ export function MarketDashboard() {
           <StockTable onSelectStock={handleSelectStock} />
 
           {/* Desktop order ticket */}
-          <div className="hidden lg:block lg:sticky lg:top-20">
-            <OrderTicket symbol={selectedStock} />
+          <div className="hidden lg:sticky lg:top-20 lg:block">
+            <OrderTicket symbol={selectedStock} mobileOpen={false} />
           </div>
         </div>
       </main>
+
       <MobileBottomNav />
 
-      {/* Mobile order ticket */}
+      {/* Mobile and tablet order drawer */}
       {mobileOrderOpen && (
         <div className="lg:hidden">
+          {/* Backdrop */}
           <button
+            type="button"
             aria-label="Close order ticket"
-            onClick={() => setMobileOrderOpen(false)}
+            onClick={closeMobileOrder}
             className="fixed inset-0 z-40 bg-black/40"
           />
 
+          {/* Order ticket */}
           <OrderTicket
             symbol={selectedStock}
-            mobileOpen
-            onClose={() => setMobileOrderOpen(false)}
+            mobileOpen={true}
+            onClose={closeMobileOrder}
           />
         </div>
       )}
