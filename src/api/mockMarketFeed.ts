@@ -2,6 +2,7 @@ import { STOCKS } from "@/constants/stocks";
 import { MARKET_CONFIG } from "@/constants/config";
 
 import { useMarketStore } from "@/stores/market.store";
+import { useAlertStore } from "@/stores/alert.store";
 
 import type { StockSymbol } from "@/types/stock.types";
 
@@ -25,25 +26,25 @@ function generateNextPrice(
   return Math.max(1, currentPrice + movementPaise);
 }
 
-function generatePriceTick(): void {
-  // Select one random stock.
+function generatePriceTick() {
   const randomIndex = Math.floor(Math.random() * STOCKS.length);
 
   const stock = STOCKS[randomIndex];
 
-  const symbol = stock.symbol as StockSymbol;
+  const currentQuote = useMarketStore.getState().prices[stock.symbol];
 
-  const quote = useMarketStore.getState().prices[symbol];
+  const previousPricePaise = currentQuote.pricePaise;
 
-  if (!quote) return;
-
-  const newPrice = generateNextPrice(
-    quote.pricePaise,
-    quote.previousClosePaise,
+  const nextPricePaise = generateNextPrice(
+    previousPricePaise,
+    currentQuote.previousClosePaise,
   );
 
-  // Update the central market store.
-  useMarketStore.getState().applyTick(symbol, newPrice);
+  useMarketStore.getState().applyTick(stock.symbol, nextPricePaise);
+
+  useAlertStore
+    .getState()
+    .evaluatePriceTick(stock.symbol, previousPricePaise, nextPricePaise);
 }
 
 export function startMockMarketFeed(): void {

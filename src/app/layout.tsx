@@ -4,6 +4,8 @@ import "./globals.css";
 
 import { MarketFeedProvider } from "@/components/providers/MarketFeedProvider";
 
+import AlertToastContainer from "@/components/alerts/AlertToastContainer";
+
 export const metadata: Metadata = {
   title: "Trading Desk",
   description: "Real-time stock trading simulator",
@@ -17,7 +19,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <MarketFeedProvider>{children}</MarketFeedProvider>
+        <MarketFeedProvider>
+          {children}
+          <AlertToastContainer />
+        </MarketFeedProvider>
       </body>
     </html>
   );
