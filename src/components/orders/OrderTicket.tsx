@@ -86,6 +86,7 @@ export default function OrderTicket({
 
     if (result.success) {
       reset({ quantity: 1 });
+      onClose?.();
     }
   };
 
