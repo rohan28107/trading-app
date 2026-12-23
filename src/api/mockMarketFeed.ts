@@ -4,59 +4,97 @@ import { MARKET_CONFIG } from "@/constants/config";
 import { useMarketStore } from "@/stores/market.store";
 import { useAlertStore } from "@/stores/alert.store";
 
-import type { StockSymbol } from "@/types/stock.types";
+import type { PriceTick, StockSymbol } from "@/types/stock.types";
 
-let intervalId: ReturnType<typeof setInterval> | null = null;
+let generationInterval: ReturnType<typeof setInterval> | null = null;
+let flushInterval: ReturnType<typeof setInterval> | null = null;
 
-function generateNextPrice(
-  currentPrice: number,
-  previousClose: number,
-): number {
+let pendingTicks: PriceTick[] = [];
+
+let latestPrices: Record<StockSymbol, number> | null = null;
+
+function generateNextPrice(currentPrice: number): number {
   const randomMovement =
-    (Math.random() - 0.5) * MARKET_CONFIG.MAX_MOVEMENT_PERCENT;
+    (Math.random() * 2 - 1) * MARKET_CONFIG.MAX_MOVEMENT_PERCENT;
 
   const meanReversion =
-    ((previousClose - currentPrice) / currentPrice) *
-    MARKET_CONFIG.MEAN_REVERSION_FACTOR;
+    (Math.random() * 2 - 1) * MARKET_CONFIG.MEAN_REVERSION_FACTOR;
 
-  const movementPercent = randomMovement + meanReversion;
+  const nextPrice = Math.round(
+    currentPrice * (1 + randomMovement + meanReversion),
+  );
 
-  const movementPaise = Math.round(currentPrice * movementPercent);
-
-  return Math.max(1, currentPrice + movementPaise);
+  return Math.max(1, nextPrice);
 }
 
 function generatePriceTick() {
-  const randomIndex = Math.floor(Math.random() * STOCKS.length);
+  if (!latestPrices) return;
 
-  const stock = STOCKS[randomIndex];
+  const stock = STOCKS[Math.floor(Math.random() * STOCKS.length)];
 
-  const currentQuote = useMarketStore.getState().prices[stock.symbol];
+  const previousPricePaise = latestPrices[stock.symbol];
 
-  const previousPricePaise = currentQuote.pricePaise;
+  const nextPricePaise = generateNextPrice(previousPricePaise);
 
-  const nextPricePaise = generateNextPrice(
-    previousPricePaise,
-    currentQuote.previousClosePaise,
-  );
+  latestPrices[stock.symbol] = nextPricePaise;
 
-  useMarketStore.getState().applyTick(stock.symbol, nextPricePaise);
-
+  // Evaluate every tick to avoid missing alert crossings.
   useAlertStore
     .getState()
     .evaluatePriceTick(stock.symbol, previousPricePaise, nextPricePaise);
+
+  // Queue the tick instead of immediately updating Zustand.
+  pendingTicks.push({
+    symbol: stock.symbol,
+    pricePaise: nextPricePaise,
+    updatedAt: Date.now(),
+  });
 }
 
-export function startMockMarketFeed(): void {
-  // Prevent multiple intervals.
-  if (intervalId !== null) return;
+function flushPriceUpdates() {
+  if (pendingTicks.length === 0) return;
 
-  intervalId = setInterval(generatePriceTick, MARKET_CONFIG.TICK_INTERVAL_MS);
+  const ticksToApply = pendingTicks;
+  pendingTicks = [];
+
+  useMarketStore.getState().applyTicks(ticksToApply);
 }
 
-export function stopMockMarketFeed(): void {
-  if (intervalId !== null) {
-    clearInterval(intervalId);
-    intervalId = null;
+export function startMockMarketFeed() {
+  if (generationInterval || flushInterval) return;
+
+  const initialPrices = useMarketStore.getState().prices;
+
+  latestPrices = Object.fromEntries(
+    STOCKS.map((stock) => [
+      stock.symbol,
+      initialPrices[stock.symbol].pricePaise,
+    ]),
+  ) as Record<StockSymbol, number>;
+
+  generationInterval = setInterval(
+    generatePriceTick,
+    MARKET_CONFIG.TICK_INTERVAL_MS,
+  );
+
+  // Flush queued ticks every 250 milliseconds.
+  flushInterval = setInterval(flushPriceUpdates, 250);
+}
+
+export function stopMockMarketFeed() {
+  if (generationInterval) {
+    clearInterval(generationInterval);
+    generationInterval = null;
   }
+
+  if (flushInterval) {
+    clearInterval(flushInterval);
+    flushInterval = null;
+  }
+
+  // Apply any remaining ticks before stopping.
+  flushPriceUpdates();
+
+  pendingTicks = [];
+  latestPrices = null;
 }

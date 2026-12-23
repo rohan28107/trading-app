@@ -1,34 +1,51 @@
 "use client";
 
-import { Activity, Radio } from "lucide-react";
+import { useSyncExternalStore } from "react";
 import { useMarketStats } from "@/hooks/useMarketStats";
 
+const subscribe = () => () => {};
+
+const getClientSnapshot = () => true;
+
+const getServerSnapshot = () => false;
+
 export default function MarketFeedStatus() {
-  const { tickCount, lastUpdatedText, isLive } = useMarketStats();
+  const { isLive, tickCount, latestUpdatedAt } = useMarketStats();
+
+  const isClient = useSyncExternalStore(
+    subscribe,
+    getClientSnapshot,
+    getServerSnapshot,
+  );
+
+  const showLive = isClient && isLive;
+
+  const formattedTime =
+    showLive && latestUpdatedAt
+      ? new Date(latestUpdatedAt).toLocaleTimeString("en-IN", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        })
+      : "--:--:--";
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <div className="flex items-center gap-2 rounded-full border border-green-200 bg-green-50 px-3 py-1.5">
-        <span
-          className={`h-2 w-2 rounded-full ${
-            isLive ? "animate-pulse bg-green-500" : "bg-gray-400"
-          }`}
-        />
+    <div className="flex items-center gap-3">
+      <span
+        className={`h-2 w-2 rounded-full ${
+          showLive ? "bg-green-500" : "bg-gray-400"
+        }`}
+      />
 
-        <span className="text-xs font-semibold text-green-700">
-          {isLive ? "LIVE MARKET" : "CONNECTING"}
-        </span>
-      </div>
+      <span className="text-sm font-medium">
+        {showLive ? "LIVE" : "CONNECTING"}
+      </span>
 
-      <div className="flex items-center gap-1.5 text-xs text-gray-500">
-        <Activity size={14} />
-        <span>{tickCount.toLocaleString("en-IN")} ticks</span>
-      </div>
+      <span className="text-xs text-gray-500">{formattedTime}</span>
 
-      <div className="flex items-center gap-1.5 text-xs text-gray-500">
-        <Radio size={14} />
-        <span>Updated: {lastUpdatedText}</span>
-      </div>
+      <span className="text-xs text-gray-500">
+        Ticks: {isClient ? tickCount : 0}
+      </span>
     </div>
   );
 }

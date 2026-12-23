@@ -11,17 +11,23 @@ import {
 export function usePortfolioSummary() {
   const holdings = usePortfolioStore((state) => state.holdings);
 
-  const prices = useMarketStore((state) => state.prices);
+  // Subscribe only to prices of stocks that we own.
+  const heldPriceSignature = useMarketStore((state) =>
+    holdings
+      .map((holding) => state.prices[holding.symbol].pricePaise)
+      .join(","),
+  );
 
   const summary = useMemo(() => {
     const holdingsWithMetrics = holdings.map((holding) => {
-      const quote = prices[holding.symbol];
+      const currentPrice =
+        useMarketStore.getState().prices[holding.symbol].pricePaise;
 
-      return calculateHoldingMetrics(holding, quote.pricePaise);
+      return calculateHoldingMetrics(holding, currentPrice);
     });
 
     return calculatePortfolioSummary(holdingsWithMetrics);
-  }, [holdings, prices]);
+  }, [holdings, heldPriceSignature]);
 
   return summary;
 }

@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -12,20 +14,21 @@ export default function Navigation() {
   const pathname = usePathname();
 
   return (
-    <nav className="hidden items-center gap-6 md:flex">
-      {navigationItems.map(({ label, href }) => {
-        const isActive =
-          pathname === href || (href !== "/" && pathname.startsWith(href));
+    <nav className="flex items-center gap-6">
+      {navigationItems.map((item) => {
+        const active = pathname === item.href;
 
         return (
           <Link
-            key={href}
-            href={href}
-            className={`text-sm font-medium transition-colors ${
-              isActive ? "text-blue-600" : "text-gray-500 hover:text-gray-900"
-            }`}
+            key={item.href}
+            href={item.href}
+            className={
+              active
+                ? "font-semibold text-blue-600"
+                : "text-gray-600 hover:text-blue-600"
+            }
           >
-            {label}
+            {item.label}
           </Link>
         );
       })}

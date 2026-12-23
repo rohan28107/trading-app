@@ -4,6 +4,12 @@ export type StockSymbol = (typeof STOCKS)[number]["symbol"];
 
 export type PriceDirection = "UP" | "DOWN" | "UNCHANGED";
 
+export interface PriceTick {
+  symbol: StockSymbol;
+  pricePaise: number;
+  updatedAt: number;
+}
+
 export interface StockQuote {
   symbol: StockSymbol;
 
@@ -25,4 +31,5 @@ export interface MarketStore {
   tickCount: number;
 
   applyTick: (symbol: StockSymbol, newPricePaise: number) => void;
+  applyTicks: (ticks: PriceTick[]) => void;
 }

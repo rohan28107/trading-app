@@ -66,4 +66,45 @@ export const useMarketStore = create<MarketStore>()((set) => ({
       };
     });
   },
+
+  applyTicks: (ticks) =>
+    set((state) => {
+      if (ticks.length === 0) {
+        return state;
+      }
+
+      const updatedPrices = { ...state.prices };
+
+      for (const tick of ticks) {
+        const previousQuote = updatedPrices[tick.symbol];
+
+        const changePaise = tick.pricePaise - previousQuote.previousClosePaise;
+
+        const changePercent =
+          previousQuote.previousClosePaise > 0
+            ? (changePaise / previousQuote.previousClosePaise) * 100
+            : 0;
+
+        const direction =
+          tick.pricePaise > previousQuote.pricePaise
+            ? "UP"
+            : tick.pricePaise < previousQuote.pricePaise
+              ? "DOWN"
+              : "UNCHANGED";
+
+        updatedPrices[tick.symbol] = {
+          ...previousQuote,
+          pricePaise: tick.pricePaise,
+          changePaise,
+          changePercent,
+          direction,
+          updatedAt: tick.updatedAt,
+        };
+      }
+
+      return {
+        prices: updatedPrices,
+        tickCount: state.tickCount + ticks.length,
+      };
+    }),
 }));
