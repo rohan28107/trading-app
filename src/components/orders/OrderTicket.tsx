@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { useStockPrice } from "@/hooks/useStockPrice";
 import { usePortfolioStore } from "@/stores/portfolio.store";
 import { formatCurrency } from "@/lib/formatters";
+import { useTradeToastStore } from "@/stores/tradeToast.store";
 
 import {
   orderSchema,
@@ -42,6 +43,8 @@ export default function OrderTicket({
   const executeOrder = usePortfolioStore((state) => state.executeOrder);
 
   const currentHolding = holdings.find((holding) => holding.symbol === symbol);
+
+  const showToast = useTradeToastStore((state) => state.showToast);
 
   const {
     register,
@@ -79,10 +82,7 @@ export default function OrderTicket({
       quote.pricePaise,
     );
 
-    setFeedback({
-      type: result.success ? "success" : "error",
-      message: result.message,
-    });
+    showToast(result.success ? "success" : "error", result.message);
 
     if (result.success) {
       reset({ quantity: 1 });
