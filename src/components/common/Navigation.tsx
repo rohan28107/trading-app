@@ -14,7 +14,7 @@ export default function Navigation() {
   const pathname = usePathname();
 
   return (
-    <nav className="flex items-center gap-6">
+    <nav className="hidden lg:flex items-center gap-6">
       {navigationItems.map((item) => {
         const active = pathname === item.href;
 

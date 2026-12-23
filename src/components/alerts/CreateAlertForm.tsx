@@ -79,7 +79,7 @@ export default function CreateAlertForm({ onSuccess }: CreateAlertFormProps) {
 
         <select
           {...register("symbol")}
-          className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+          className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-900"
         >
           {STOCKS.map((stock) => (
             <option key={stock.symbol} value={stock.symbol}>
@@ -109,7 +109,7 @@ export default function CreateAlertForm({ onSuccess }: CreateAlertFormProps) {
           min="0.01"
           placeholder="Enter target price"
           {...register("targetPrice")}
-          className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+          className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-900 placeholder:text-gray-400"
         />
 
         {errors.targetPrice && (
@@ -127,12 +127,22 @@ export default function CreateAlertForm({ onSuccess }: CreateAlertFormProps) {
 
         <div className="grid grid-cols-2 gap-3">
           <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 p-3">
-            <input type="radio" value="ABOVE" {...register("direction")} />
+            <input
+              type="radio"
+              value="ABOVE"
+              {...register("direction")}
+              className="text-sm font-medium text-gray-700"
+            />
             <span className="text-sm font-medium">Price goes above</span>
           </label>
 
           <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 p-3">
-            <input type="radio" value="BELOW" {...register("direction")} />
+            <input
+              type="radio"
+              value="BELOW"
+              {...register("direction")}
+              className="text-sm font-medium text-gray-700"
+            />
             <span className="text-sm font-medium">Price goes below</span>
           </label>
         </div>

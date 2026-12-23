@@ -24,7 +24,9 @@ export function AppHeader() {
         </Link>
 
         {/* Desktop navigation */}
-        <Navigation />
+        <div className="hidden lg:flex items-center gap-6">
+          <Navigation />
+        </div>
 
         {/* Right section */}
         <div className="flex items-center gap-3">
