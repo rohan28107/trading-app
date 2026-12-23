@@ -22,13 +22,13 @@ export default function TradeToastContainer() {
         <div
           key={toast.id}
           className={`flex items-start gap-3 rounded-xl border bg-white p-4 shadow-lg ${
-            toast.type === "success" ? "border-green-200" : "border-red-200"
+            toast.type === "buy" ? "border-green-200" : "border-red-200"
           }`}
         >
-          {toast.type === "success" ? (
+          {toast.type === "buy" ? (
             <CheckCircle className="mt-0.5 shrink-0 text-green-600" />
           ) : (
-            <XCircle className="mt-0.5 shrink-0 text-red-600" />
+            <CheckCircle className="mt-0.5 shrink-0 text-red-600" />
           )}
 
           <p className="flex-1 text-sm font-medium text-gray-900">

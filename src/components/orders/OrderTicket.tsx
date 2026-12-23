@@ -82,7 +82,10 @@ export default function OrderTicket({
       quote.pricePaise,
     );
 
-    showToast(result.success ? "success" : "error", result.message);
+    showToast(
+      result.success ? (side === "BUY" ? "buy" : "sell") : "error",
+      result.message,
+    );
 
     if (result.success) {
       reset({ quantity: 1 });

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-type ToastType = "success" | "error";
+type ToastType = "buy" | "sell" | "error";
 
 interface TradeToast {
   id: string;
