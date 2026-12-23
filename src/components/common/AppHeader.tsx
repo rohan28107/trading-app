@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { ChartNoAxesCombined, Bell, Wallet } from "lucide-react";
+import { ChartNoAxesCombined, Bell } from "lucide-react";
 
 import WalletBalance from "./WalletBalance";
 

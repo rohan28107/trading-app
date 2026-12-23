@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import "./globals.css";
 
-import { MarketFeedProvider } from "@/components/providers/MarketFeedProvider";
+import { MarketFeedProvider } from "@/components/market/providers/MarketFeedProvider";
 
 import AlertToastContainer from "@/components/alerts/AlertToastContainer";
 
