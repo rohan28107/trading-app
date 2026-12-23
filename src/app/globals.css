@@ -25,6 +25,33 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+/* Global form field text visibility */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  color: #111827;
+}
+
+/* Placeholder visibility */
+input::placeholder,
+textarea::placeholder {
+  color: #6b7280;
+  opacity: 1;
+}
+
+/* Dropdown options */
+select option {
+  color: #111827;
+  background-color: #ffffff;
+}
+
+/* Text selection */
+input::selection,
+textarea::selection {
+  background-color: #bfdbfe;
+  color: #111827;
+}
+
 @keyframes priceUp {
   0% {
     background-color: rgb(220 252 231);
