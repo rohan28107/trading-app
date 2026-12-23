@@ -113,7 +113,38 @@ export const useWatchlistStore = create<WatchlistStore>()(
           }),
         }));
       },
+
+      reorderStocks: (activeSymbol, overSymbol) => {
+        if (activeSymbol === overSymbol) return;
+
+        set((state) => ({
+          watchlists: state.watchlists.map((watchlist) => {
+            if (watchlist.id !== state.activeWatchlistId) {
+              return watchlist;
+            }
+
+            const oldIndex = watchlist.symbols.indexOf(activeSymbol);
+            const newIndex = watchlist.symbols.indexOf(overSymbol);
+
+            if (oldIndex === -1 || newIndex === -1) {
+              return watchlist;
+            }
+
+            const reorderedSymbols = [...watchlist.symbols];
+
+            const [movedSymbol] = reorderedSymbols.splice(oldIndex, 1);
+
+            reorderedSymbols.splice(newIndex, 0, movedSymbol);
+
+            return {
+              ...watchlist,
+              symbols: reorderedSymbols,
+            };
+          }),
+        }));
+      },
     }),
+
     {
       name: "trading-app-watchlists",
     },

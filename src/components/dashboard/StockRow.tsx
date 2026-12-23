@@ -1,29 +1,24 @@
 "use client";
 
 import { memo } from "react";
-
-import { Star, TrendingUp, TrendingDown } from "lucide-react";
+import { TrendingUp, TrendingDown, Trash2 } from "lucide-react";
 
 import { useStockPrice } from "@/hooks/useStockPrice";
-
 import { formatCurrency, formatPercentage } from "@/lib/formatters";
-
 import type { StockSymbol } from "@/types/stock.types";
 
 interface StockRowProps {
   symbol: StockSymbol;
   name: string;
-  isFavorite: boolean;
-  onToggleFavorite: (symbol: StockSymbol) => void;
   onBuy: (symbol: StockSymbol) => void;
+  onRemove?: (symbol: StockSymbol) => void;
 }
 
 export const StockRow = memo(function StockRow({
   symbol,
   name,
-  isFavorite,
-  onToggleFavorite,
   onBuy,
+  onRemove,
 }: StockRowProps) {
   const stock = useStockPrice(symbol);
 
@@ -41,7 +36,6 @@ export const StockRow = memo(function StockRow({
       {/* Stock details */}
       <div className="min-w-0">
         <p className="truncate text-sm font-semibold text-gray-900">{symbol}</p>
-
         <p className="truncate text-xs text-gray-500">{name}</p>
       </div>
 
@@ -92,20 +86,20 @@ export const StockRow = memo(function StockRow({
 
       {/* Actions */}
       <div className="flex items-center gap-2">
-        <button
-          onClick={() => onToggleFavorite(symbol)}
-          aria-label={`Toggle ${symbol} favourite`}
-          className="rounded-md p-2 hover:bg-gray-100"
-        >
-          <Star
-            size={17}
-            className={
-              isFavorite ? "fill-yellow-400 text-yellow-500" : "text-gray-400"
-            }
-          />
-        </button>
+        {onRemove && (
+          <button
+            type="button"
+            onClick={() => onRemove(symbol)}
+            aria-label={`Remove ${symbol} from watchlist`}
+            title="Remove from watchlist"
+            className="rounded-md p-2 text-red-500 hover:bg-red-50"
+          >
+            <Trash2 size={16} />
+          </button>
+        )}
 
         <button
+          type="button"
           onClick={() => onBuy(symbol)}
           className="rounded-md bg-gray-900 px-3 py-2 text-xs font-semibold text-white hover:bg-gray-700"
         >

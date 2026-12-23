@@ -18,4 +18,6 @@ export interface WatchlistStore {
 
   addStock: (symbol: StockSymbol) => void;
   removeStock: (symbol: StockSymbol) => void;
+
+  reorderStocks: (activeSymbol: StockSymbol, overSymbol: StockSymbol) => void;
 }

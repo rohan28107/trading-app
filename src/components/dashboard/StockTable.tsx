@@ -20,13 +20,9 @@ export default function StockTable({
   const [search, setSearch] = useState("");
 
   const watchlists = useWatchlistStore((state) => state.watchlists);
-
   const activeWatchlistId = useWatchlistStore(
     (state) => state.activeWatchlistId,
   );
-
-  const addStock = useWatchlistStore((state) => state.addStock);
-
   const removeStock = useWatchlistStore((state) => state.removeStock);
 
   const activeWatchlist = watchlists.find(
@@ -35,22 +31,18 @@ export default function StockTable({
 
   const favoriteSymbols = activeWatchlist?.symbols ?? [];
 
-  const toggleFavorite = useCallback(
-    (symbol: StockSymbol) => {
-      if (favoriteSymbols.includes(symbol)) {
-        removeStock(symbol);
-      } else {
-        addStock(symbol);
-      }
-    },
-    [favoriteSymbols, addStock, removeStock],
-  );
-
   const handleBuy = useCallback(
     (symbol: StockSymbol) => {
       onSelectStock(symbol);
     },
     [onSelectStock],
+  );
+
+  const handleRemove = useCallback(
+    (symbol: StockSymbol) => {
+      removeStock(symbol);
+    },
+    [removeStock],
   );
 
   const filteredStocks = useMemo(() => {
@@ -71,10 +63,13 @@ export default function StockTable({
 
   return (
     <section className="rounded-xl border border-gray-200 bg-white">
+      {/* Table heading */}
       <div className="flex flex-col gap-3 border-b border-gray-100 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold text-gray-900">
-            {watchlistOnly ? "My Watchlist" : "Market Stocks"}
+            {watchlistOnly
+              ? (activeWatchlist?.name ?? "My Watchlist")
+              : "Market Stocks"}
           </h2>
 
           <p className="text-sm text-gray-500">
@@ -89,10 +84,11 @@ export default function StockTable({
           placeholder="Search stocks..."
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-blue-500 sm:max-w-xs"
+          className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 placeholder:text-gray-500 outline-none focus:border-blue-500 sm:max-w-xs"
         />
       </div>
 
+      {/* Table columns */}
       <div className="grid grid-cols-[1.5fr_1fr_1fr_auto] gap-2 border-b border-gray-100 bg-gray-50 px-4 py-3 text-xs font-medium text-gray-500 md:grid-cols-[1.5fr_1fr_1fr_1fr_auto]">
         <span>Stock</span>
         <span>Price</span>
@@ -101,6 +97,7 @@ export default function StockTable({
         <span>Action</span>
       </div>
 
+      {/* Stock rows */}
       {filteredStocks.length > 0 ? (
         <div>
           {filteredStocks.map((stock) => (
@@ -108,9 +105,8 @@ export default function StockTable({
               key={stock.symbol}
               symbol={stock.symbol}
               name={stock.name}
-              isFavorite={favoriteSymbols.includes(stock.symbol)}
-              onToggleFavorite={toggleFavorite}
               onBuy={handleBuy}
+              onRemove={watchlistOnly ? handleRemove : undefined}
             />
           ))}
         </div>
@@ -122,7 +118,7 @@ export default function StockTable({
 
           <p className="mt-1 text-sm text-gray-500">
             {watchlistOnly
-              ? "Add stocks using the star icon in Markets."
+              ? "Add stocks using the stock picker above."
               : "Try searching with another stock name or symbol."}
           </p>
         </div>
